@@ -61,6 +61,7 @@ function applyBackground(color) {
   document.documentElement.style.setProperty("--paper", color);
   backgroundColor.value = color;
   backgroundColorText.value = color.toUpperCase();
+  syncColorPicker("background", color);
 }
 
 function applySecondary(color) {
@@ -68,6 +69,126 @@ function applySecondary(color) {
   document.documentElement.style.setProperty("--navy-soft", color);
   secondaryColor.value = color;
   secondaryColorText.value = color.toUpperCase();
+  syncColorPicker("secondary", color);
+}
+
+const colorPickerStates = new Map();
+
+function hexToHsv(hex) {
+  const value = hex.replace("#", "");
+  const r = parseInt(value.slice(0, 2), 16) / 255;
+  const g = parseInt(value.slice(2, 4), 16) / 255;
+  const b = parseInt(value.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  let h = 0;
+
+  if (delta !== 0) {
+    if (max === r) h = 60 * (((g - b) / delta) % 6);
+    else if (max === g) h = 60 * ((b - r) / delta + 2);
+    else h = 60 * ((r - g) / delta + 4);
+  }
+  if (h < 0) h += 360;
+
+  return { h, s: max === 0 ? 0 : delta / max, v: max };
+}
+
+function hsvToHex(h, s, v) {
+  const c = v * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = v - c;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+
+  if (h < 60) [r, g, b] = [c, x, 0];
+  else if (h < 120) [r, g, b] = [x, c, 0];
+  else if (h < 180) [r, g, b] = [0, c, x];
+  else if (h < 240) [r, g, b] = [0, x, c];
+  else if (h < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+
+  const toHex = (channel) => Math.round((channel + m) * 255).toString(16).padStart(2, "0");
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+function updatePickerDots(picker, h, s, v) {
+  const wheel = picker.querySelector(".hue-wheel");
+  const wheelDot = picker.querySelector(".hue-dot");
+  const square = picker.querySelector(".saturation-square");
+  const squareDot = picker.querySelector(".saturation-dot");
+  const wheelRect = wheel.getBoundingClientRect();
+  const radius = (wheelRect.width / 2) - 10;
+  const radians = (h - 90) * Math.PI / 180;
+
+  wheelDot.style.left = `${wheelRect.width / 2 + Math.cos(radians) * radius}px`;
+  wheelDot.style.top = `${wheelRect.height / 2 + Math.sin(radians) * radius}px`;
+  square.style.setProperty("--hue-color", hsvToHex(h, 1, 1));
+  squareDot.style.left = `${s * 100}%`;
+  squareDot.style.top = `${(1 - v) * 100}%`;
+  wheel.setAttribute("aria-valuetext", `${Math.round(h)} degrees`);
+  square.setAttribute("aria-valuetext", `${Math.round(s * 100)}% saturation, ${Math.round(v * 100)}% brightness`);
+}
+
+function syncColorPicker(name, hex) {
+  const picker = document.querySelector(`[data-color-picker="${name}"]`);
+  if (!picker || !/^#[0-9a-f]{6}$/i.test(hex)) return;
+  const state = colorPickerStates.get(name);
+  const hsv = hexToHsv(hex);
+  if (state) {
+    state.h = hsv.h;
+    state.s = hsv.s;
+    state.v = hsv.v;
+  }
+  updatePickerDots(picker, hsv.h, hsv.s, hsv.v);
+}
+
+function setupColorPicker(name, onChange) {
+  const picker = document.querySelector(`[data-color-picker="${name}"]`);
+  const wheel = picker.querySelector(".hue-wheel");
+  const square = picker.querySelector(".saturation-square");
+  const textInput = picker.querySelector(".hex-input");
+  const state = { h: 0, s: 1, v: 1 };
+  colorPickerStates.set(name, state);
+
+  const updateFromState = () => {
+    const hex = hsvToHex(state.h, state.s, state.v);
+    onChange(hex);
+  };
+
+  const dragWheel = (event) => {
+    const rect = wheel.getBoundingClientRect();
+    const dx = event.clientX - (rect.left + rect.width / 2);
+    const dy = event.clientY - (rect.top + rect.height / 2);
+    state.h = (Math.atan2(dy, dx) * 180 / Math.PI + 90 + 360) % 360;
+    updatePickerDots(picker, state.h, state.s, state.v);
+    updateFromState();
+  };
+
+  const dragSquare = (event) => {
+    const rect = square.getBoundingClientRect();
+    state.s = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    state.v = Math.min(1, Math.max(0, 1 - (event.clientY - rect.top) / rect.height));
+    updatePickerDots(picker, state.h, state.s, state.v);
+    updateFromState();
+  };
+
+  const beginDrag = (element, drag) => {
+    element.addEventListener("pointerdown", (event) => {
+      element.setPointerCapture(event.pointerId);
+      drag(event);
+    });
+    element.addEventListener("pointermove", (event) => {
+      if (element.hasPointerCapture(event.pointerId)) drag(event);
+    });
+  };
+
+  beginDrag(wheel, dragWheel);
+  beginDrag(square, dragSquare);
+  textInput.addEventListener("input", () => {
+    if (/^#[0-9a-f]{6}$/i.test(textInput.value)) onChange(textInput.value);
+  });
 }
 
 function createTaskId() {
@@ -319,6 +440,14 @@ appearanceForm.addEventListener("submit", (event) => {
   localStorage.setItem(APPEARANCE_KEY, color.toLowerCase());
   localStorage.setItem(SECONDARY_KEY, secondary.toLowerCase());
   appearanceModal.close();
+});
+
+setupColorPicker("background", (color) => {
+  applyBackground(color);
+});
+
+setupColorPicker("secondary", (color) => {
+  applySecondary(color);
 });
 
 applyBackground(loadBackground());

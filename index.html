@@ -144,17 +144,29 @@
 
         <label class="form-field color-field">
           <span>Background color</span>
-          <div class="color-control">
-            <input id="background-color" type="color" value="#f4f6fa" aria-label="Background color" />
-            <input id="background-color-text" type="text" value="#f4f6fa" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" />
+          <div class="color-control" data-color-picker="background">
+            <div class="hue-wheel" role="slider" aria-label="Background hue" aria-valuemin="0" aria-valuemax="360" tabindex="0">
+              <span class="hue-dot"></span>
+            </div>
+            <div class="saturation-square" role="slider" aria-label="Background tint and shade" aria-valuemin="0" aria-valuemax="100" tabindex="0">
+              <span class="saturation-dot"></span>
+            </div>
+            <input id="background-color" type="hidden" value="#f4f6fa" />
+            <input id="background-color-text" class="hex-input" type="text" value="#f4f6fa" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" aria-label="Background hex color" />
           </div>
         </label>
 
         <label class="form-field color-field">
           <span>Secondary color</span>
-          <div class="color-control">
-            <input id="secondary-color" type="color" value="#17233c" aria-label="Secondary color" />
-            <input id="secondary-color-text" type="text" value="#17233C" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" />
+          <div class="color-control" data-color-picker="secondary">
+            <div class="hue-wheel" role="slider" aria-label="Secondary hue" aria-valuemin="0" aria-valuemax="360" tabindex="0">
+              <span class="hue-dot"></span>
+            </div>
+            <div class="saturation-square" role="slider" aria-label="Secondary tint and shade" aria-valuemin="0" aria-valuemax="100" tabindex="0">
+              <span class="saturation-dot"></span>
+            </div>
+            <input id="secondary-color" type="hidden" value="#17233c" />
+            <input id="secondary-color-text" class="hex-input" type="text" value="#17233C" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" aria-label="Secondary hex color" />
           </div>
         </label>
 

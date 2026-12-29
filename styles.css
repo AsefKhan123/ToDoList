@@ -483,22 +483,76 @@ h1 {
 }
 
 .appearance-modal {
-  width: min(480px, calc(100% - 28px));
+  width: min(560px, calc(100% - 28px));
 }
 
 .color-control {
   display: grid;
-  grid-template-columns: 58px 1fr;
-  gap: 8px;
+  grid-template-columns: 112px 180px;
+  grid-template-rows: 112px 44px;
+  gap: 10px 12px;
+  align-items: center;
 }
 
-.color-control input[type="color"] {
-  min-width: 58px;
-  padding: 4px;
+.hue-wheel {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+  box-shadow: 0 0 0 1px var(--border), 0 3px 10px rgba(23, 35, 60, 0.12);
   cursor: pointer;
+  touch-action: none;
 }
 
-.color-control input[type="text"] {
+.hue-wheel::before {
+  content: "";
+  position: absolute;
+  inset: 22px;
+  border-radius: 50%;
+  background: white;
+}
+
+.hue-dot,
+.saturation-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(23, 35, 60, 0.75), 0 2px 5px rgba(23, 35, 60, 0.25);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.hue-dot {
+  left: 50%;
+  top: 0%;
+}
+
+.saturation-square {
+  --hue-color: #ff0000;
+  position: relative;
+  width: 180px;
+  height: 112px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background:
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, var(--hue-color));
+  box-shadow: 0 3px 10px rgba(23, 35, 60, 0.08);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.saturation-dot {
+  left: 100%;
+  top: 0%;
+}
+
+.hex-input {
+  grid-column: 1 / -1;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   text-transform: uppercase;
 }
